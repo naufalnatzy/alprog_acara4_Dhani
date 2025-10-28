@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard IPM D.I. Yogyakarta</title>
+
+  <!-- =========================================================
+       ===  LIBRARY EKSTERNAL UNTUK GRAFIK DAN PETA INTERAKTIF ===
+       ========================================================= -->
+  <!-- Chart.js untuk membuat grafik -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Leaflet.js untuk menampilkan peta interaktif -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- =========================================================
+       ===             BAGIAN STYLE / TAMPILAN WEB             ===
+       ========================================================= -->
+  <style>
+    /* Warna dasar tema disimpan dalam variabel CSS agar mudah diubah */
+    :root {
+      --teal-dark: #294a49;
+      --teal: #00796b;
+      --gold: #c6a664;
+      --gray-bg: #f5f5f5;
+      --gray-card: #fcfcfc;
+      --text-dark: #2e2e2e;
+      --accent: #80cbc4;
+    }
+
+    /* Gaya umum halaman */
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background: var(--gray-bg);
+      color: var(--text-dark);
+    }
+
+    /* Bagian header (judul halaman + logo) */
+    header {
+      text-align: center;
+      padding: 1.5rem;
+      background: var(--teal-dark);
+      color: white;
+    }
+
+    /* Bagian ukuran logo di header */
+    header img {
+      width: 70px;
+      display: block;
+      margin: 0 auto 10px;
+    }
+
+    /* Bagian judul utama */
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      color: #fff;
+    }
+
+    /* Subjudul di bawah judul utama */
+    h2 {
+      margin: 0.3rem 0 0;
+      font-size: 1rem;
+      font-weight: 400;
+      color: #dcdcdc;
+    }
+
+    /* Area utama (konten utama dashboard) */
+    main {
+      max-width: 1100px;
+      margin: 2rem auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      padding: 0 1rem;
+    }
+
+    /* Tiap section (tabel, grafik, peta) dibuat seperti kartu */
+    section {
+      background: var(--gray-card);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Efek hover saat kursor di atas section */
+    section:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    /* Tampilan Judul setiap section */
+    h3 {
+      color: var(--teal-dark);
+      margin-top: 0;
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--gold);
+      padding-left: 0.5rem;
+      font-weight: 600;
+    }
+
+    /* Tampilan Gaya tabel */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: center;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    /* Tampilan Header kolom tabel */
+    th {
+      background: var(--teal);
+      color: white;
+      font-weight: 500;
+    }
+
+    /* Kolom pertama (nama daerah) yang dibuat interaktif */
+    td:first-child {
+      text-align: left;
+      color: var(--teal-dark);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Area peta Leaflet */
+    #map {
+      height: 380px;
+      border-radius: 8px;
+    }
+
+    /* Bagian footer (teks hak cipta) */
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    /* Wrapper grafik agar ukuran stabil */
+    .chart-wrapper {
+      position: relative;
+      height: 360px;
+      width: 100%;
+    }
+
+    /* Tooltip khusus untuk Chart.js */
+    .chartjs-tooltip {
+      background: rgba(255, 255, 255, 0.9);
+      color: #222;
+      padding: 8px 10px;
+      border-radius: 5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- =========================================================
+       ===                   BAGIAN HEADER                    ===
+       ========================================================= -->
+  <header>
+    <!-- Logo instansi -->
+    <img src="assets/logodiy1.png" alt="Logo BPS DIY">
+    <!-- Judul utama dashboard -->
+    <h1>Indeks Pembangunan Manusia</h1>
+    <!-- Subjudul -->
+    <h2>D.I. Yogyakarta (2020–2024)</h2>
+  </header>
+
+  <!-- =========================================================
+       ===                  BAGIAN KONTEN UTAMA               ===
+       ========================================================= -->
+  <main>
+
+    <!-- ========== 1. TABEL IPM ========== -->
+    <section>
+      <h3>Tabel Perkembangan IPM (2020–2024)</h3>
+      <table id="ipmTable">
+        <thead>
+          <tr>
+            <th>Kabupaten/Kota</th>
+            <th>2020</th>
+            <th>2021</th>
+            <th>2022</th>
+            <th>2023</th>
+            <th>2024</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Berisi Data IPM tiap kabupaten/kota -->
+          <tr><td>Kulonprogo</td><td>74.46</td><td>74.71</td><td>75.46</td><td>75.82</td><td>76.18</td></tr>
+          <tr><td>Bantul</td><td>80.01</td><td>80.28</td><td>80.69</td><td>81.74</td><td>82.05</td></tr>
+          <tr><td>Gunungkidul</td><td>69.98</td><td>70.16</td><td>70.96</td><td>71.46</td><td>72.14</td></tr>
+          <tr><td>Sleman</td><td>83.84</td><td>84.00</td><td>84.31</td><td>84.86</td><td>85.71</td></tr>
+          <tr><td>Kota Yogyakarta</td><td>86.61</td><td>87.18</td><td>87.69</td><td>88.61</td><td>89.10</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ========== 2. GRAFIK TREND IPM ========== -->
+    <section>
+      <h3>Tren IPM Kabupaten/Kota (2020–2024)</h3>
+      <div class="chart-wrapper">
+        <canvas id="chartIPM"></canvas>
+      </div>
+    </section>
+
+    <!-- ========== 3. PETA INTERAKTIF ========== -->
+    <section>
+      <h3>Peta Interaktif IPM D.I. Yogyakarta</h3>
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       ===                    BAGIAN FOOTER                   ===
+       ========================================================= -->
+  <footer>© 2025 BPS D.I. Yogyakarta</footer>
+
+  <!-- =========================================================
+       ===               BAGIAN SCRIPT JAVASCRIPT             ===
+       ========================================================= -->
+  <script>
+    /* -----------------------------------------------
+       DATA IPM (2020–2024) untuk tiap kabupaten/kota
+       ----------------------------------------------- */
+    const dataIPM = {
+      "Kulonprogo": [74.46, 74.71, 75.46, 75.82, 76.18],
+      "Bantul": [80.01, 80.28, 80.69, 81.74, 82.05],
+      "Gunungkidul": [69.98, 70.16, 70.96, 71.46, 72.14],
+      "Sleman": [83.84, 84.00, 84.31, 84.86, 85.71],
+      "Kota Yogyakarta": [86.61, 87.18, 87.69, 88.61, 89.10]
+    };
+
+    /* Label tahun untuk sumbu X grafik */
+    const labels = ["2020", "2021", "2022", "2023", "2024"];
+    const ctx = document.getElementById("chartIPM").getContext("2d");
+
+    /* MEMBUAT GRAFIK GARIS MENGGUNAKAN CHART.JS */
+    new Chart(ctx, {
+      type: "line", // tipe grafik: garis
+      data: {
+        labels: labels,
+        datasets: Object.keys(dataIPM).map((daerah, i) => ({
+          label: daerah,
+          data: dataIPM[daerah],
+          /* Warna garis dan area transparan */
+          borderColor: ["#4db6ac", "#ffb74d", "#90a4ae", "#26a69a", "#c0ca33"][i],
+          backgroundColor: ["#4db6ac33", "#ffb74d33", "#90a4ae33", "#26a69a33", "#c0ca3333"][i],
+          fill: true,
+          borderWidth: 2,
+          pointBackgroundColor: "#fff",
+          pointBorderColor: ["#4db6ac", "#ffb74d", "#90a4ae", "#26a69a", "#c0ca33"][i],
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          tension: 0.35 // membuat garis halus (smooth curve)
+        }))
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          title: {
+            display: true,
+            text: "Perkembangan Nilai IPM per Kabupaten/Kota di D.I. Yogyakarta (2020–2024)",
+            color: "#333",
+            font: { size: 15, weight: "bold" },
+            padding: { bottom: 15 }
+          },
+          tooltip: {
+            backgroundColor: "rgba(255,255,255,0.95)",
+            titleColor: "#222",
+            bodyColor: "#333",
+            borderColor: "#ccc",
+            borderWidth: 1,
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}`
+            }
+          },
+          legend: {
+            position: "bottom",
+            labels: {
+              color: "#333",
+              boxWidth: 12,
+              usePointStyle: true,
+              font: { size: 12 }
+            }
+          }
+        },
+        interaction: { mode: "nearest", intersect: false },
+        scales: {
+          x: {
+            title: { display: true, text: "Tahun", color: "#444" },
+            ticks: { color: "#555" },
+            grid: { color: "#eee" }
+          },
+          y: {
+            min: 65,
+            max: 90,
+            title: { display: true, text: "Nilai IPM", color: "#444" },
+            ticks: { color: "#555" },
+            grid: { color: "#e0e0e0" }
+          }
+        }
+      }
+    });
+
+    /*MEMBUAT PETA MENGGUNAKAN LEAFLET */
+    const map = L.map("map").setView([-7.7956, 110.3695], 9); // posisi tengah peta
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap"
+    }).addTo(map);
+
+    /* Koordinat tiap kabupaten/kota */
+    const lokasi = {
+      "Kulonprogo": [-7.8265, 110.1595],
+      "Bantul": [-7.919, 110.362],
+      "Gunungkidul": [-7.964, 110.602],
+      "Sleman": [-7.688, 110.355],
+      "Kota Yogyakarta": [-7.7956, 110.3695]
+    };
+
+    /* Warna marker per daerah */
+    const warnaIPM = {
+      "Kulonprogo": "#81c784",
+      "Bantul": "#4db6ac",
+      "Gunungkidul": "#ffb74d",
+      "Sleman": "#64b5f6",
+      "Kota Yogyakarta": "#9575cd"
+    };
+
+    /* Menambahkan marker lingkaran pada peta */
+    for (let [nama, koor] of Object.entries(lokasi)) {
+      const ipmAkhir = dataIPM[nama][4]; // nilai IPM tahun 2024
+      L.circleMarker(koor, {
+        radius: 10,
+        color: warnaIPM[nama],
+        fillColor: warnaIPM[nama],
+        fillOpacity: 0.8
+      }).addTo(map)
+      .bindPopup(`
+        <b>${nama}</b><br>
+        IPM 2024: <b>${ipmAkhir}</b><br>
+        Tren 2020–2024: ${dataIPM[nama][0]} → ${dataIPM[nama][4]}
+      `);
+    }
+
+    /*INTERAKSI: Klik nama daerah di tabel → fokus ke peta */
+    document.querySelectorAll("#ipmTable tbody td:first-child").forEach(cell => {
+      cell.addEventListener("click", () =>
+        map.setView(lokasi[cell.textContent], 10)
+      );
+    });
+  </script>
+</body>
+</html>
